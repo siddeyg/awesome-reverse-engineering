@@ -1,5 +1,51 @@
 # Working with awesome-reverse-engineering using Claude Code
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Repository Characteristics](#repository-characteristics)
+  - [What This Repository Contains](#what-this-repository-contains)
+  - [What This Repository Does NOT Contain](#what-this-repository-does-not-contain)
+- [Working with Large Markdown Files](#working-with-large-markdown-files)
+  - [Challenge: File Size](#challenge-file-size)
+  - [Solutions](#solutions)
+- [Common Tasks](#common-tasks)
+  - [1. Finding Specific Tools](#1-finding-specific-tools)
+  - [2. Counting Resources](#2-counting-resources)
+  - [3. Extracting Links](#3-extracting-links)
+  - [4. Adding New Tools](#4-adding-new-tools)
+  - [5. Updating Both Language Versions](#5-updating-both-language-versions)
+  - [6. Verifying Links](#6-verifying-links)
+  - [7. Analyzing Repository Structure](#7-analyzing-repository-structure)
+  - [8. Creating Snapshots](#8-creating-snapshots)
+- [Best Practices](#best-practices)
+- [Repository-Specific Patterns](#repository-specific-patterns)
+  - [Link Format](#link-format)
+  - [Section Header Format](#section-header-format)
+  - [Tool Count Format](#tool-count-format)
+- [Common Patterns to Search For](#common-patterns-to-search-for)
+- [Working with History](#working-with-history)
+- [Git Workflow for This Repository](#git-workflow-for-this-repository)
+  - [Making Changes](#making-changes)
+  - [Commit Message Format](#commit-message-format)
+- [Performance Considerations](#performance-considerations)
+  - [Token Usage](#token-usage)
+  - [Search Strategies](#search-strategies)
+- [Troubleshooting](#troubleshooting)
+- [Advanced Use Cases](#advanced-use-cases)
+- [Integration with External Tools](#integration-with-external-tools)
+- [Collaboration Tips](#collaboration-tips)
+  - [When Contributing](#when-contributing)
+  - [When Maintaining](#when-maintaining)
+- [Command Reference](#command-reference)
+  - [Read Commands](#read-commands)
+  - [Search Commands (Grep)](#search-commands-grep)
+  - [Edit Commands](#edit-commands)
+  - [Git Commands](#git-commands)
+  - [File Operations (Bash)](#file-operations-bash)
+  - [Link Verification (WebFetch)](#link-verification-webfetch)
+- [Conclusion](#conclusion)
+
 ## Overview
 
 This document provides guidance on using Claude Code to work with the awesome-reverse-engineering repository effectively. This repository is a large, documentation-focused project containing curated lists of reverse engineering tools and articles.
@@ -410,21 +456,469 @@ Remember: **This is a curated list, not source code**. Focus on organization, ac
 
 ---
 
-**Quick Reference Commands**
+## Command Reference
 
+This section provides comprehensive examples of Claude Code commands for working with this repository.
+
+### Read Commands
+
+#### Read entire file (small files only)
 ```bash
-# Search for tool
-Grep pattern="tool-name" path="." glob="*.md" -i=true
+Read file_path="/home/user/awesome-reverse-engineering/Readme.md"
+```
+**Note**: This will fail on Readme_full.md files (too large)
 
-# Read section
-Read file_path="Readme_en.md" offset=<line> limit=100
+#### Read specific section with offset and limit
+```bash
+# Read lines 1000-1500 (500 lines starting from line 1000)
+Read file_path="/home/user/awesome-reverse-engineering/Readme_full_en.md" offset=1000 limit=500
+```
 
-# Add tool
-Edit file_path="Readme_en.md" old_string="..." new_string="..."
+#### Read from beginning
+```bash
+# Read first 200 lines
+Read file_path="/home/user/awesome-reverse-engineering/Readme_en.md" offset=1 limit=200
+```
 
-# Count resources
+#### Read from end
+```bash
+# Use bash tail command instead
+Bash command="tail -100 /home/user/awesome-reverse-engineering/Readme_en.md"
+```
+
+### Search Commands (Grep)
+
+#### Basic search - find files containing pattern
+```bash
+# Find all files mentioning "Frida"
+Grep pattern="Frida" path="." glob="*.md" output_mode="files_with_matches"
+```
+
+#### Search with content output
+```bash
+# Show lines containing "IDA plugin"
+Grep pattern="IDA plugin" path="Readme_en.md" output_mode="content"
+```
+
+#### Case-insensitive search
+```bash
+# Find "android" regardless of case
+Grep pattern="android" path="." glob="*.md" -i=true output_mode="content"
+```
+
+#### Search with context lines
+```bash
+# Show 3 lines before and after each match
+Grep pattern="DLL injection" path="Readme_en.md" output_mode="content" -C=3
+
+# Show 5 lines after each match
+Grep pattern="tool count" path="Readme_en.md" output_mode="content" -A=5
+
+# Show 2 lines before each match
+Grep pattern="Windows" path="Readme_full_en.md" output_mode="content" -B=2
+```
+
+#### Count matches
+```bash
+# Count how many times "github.com" appears
 Grep pattern="github\.com" path="Readme_en.md" output_mode="count"
 
-# Verify link
-WebFetch url="https://..." prompt="Is this accessible?"
+# Count tools in a specific section
+Grep pattern="https://github\.com.*IDA" path="Readme_full_en.md" output_mode="count"
 ```
+
+#### Search with line numbers
+```bash
+# Show line numbers with results
+Grep pattern="## Windows" path="Readme_en.md" output_mode="content" -n=true
+```
+
+#### Complex regex patterns
+```bash
+# Find section headers (starting with ##)
+Grep pattern="^## " path="Readme_en.md" output_mode="content"
+
+# Find tool counts in section headers
+Grep pattern="\(\d+\) Tool" path="Readme_en.md" output_mode="content"
+
+# Find GitHub URLs
+Grep pattern="https://github\.com/[^)]*" path="Readme_en.md" output_mode="content"
+
+# Find markdown links
+Grep pattern="\[.*\]\(http[^)]*\)" path="Readme_en.md" output_mode="content"
+```
+
+#### Search specific file types
+```bash
+# Search only in markdown files
+Grep pattern="reverse engineering" path="." type="markdown" output_mode="content"
+
+# Search in JSON files (in history/)
+Grep pattern="tool" path="history" glob="*.json" output_mode="content"
+```
+
+#### Limit output
+```bash
+# Show only first 20 matches
+Grep pattern="plugin" path="Readme_full_en.md" output_mode="content" head_limit=20
+
+# Skip first 10 matches, then show next 20
+Grep pattern="tool" path="Readme_en.md" output_mode="content" offset=10 head_limit=20
+```
+
+### Edit Commands
+
+#### Simple replacement
+```bash
+Edit file_path="/home/user/awesome-reverse-engineering/Readme_en.md"
+  old_string="old text here"
+  new_string="new text here"
+```
+
+#### Add new tool entry
+```bash
+Edit file_path="/home/user/awesome-reverse-engineering/Readme_en.md"
+  old_string="- [existing-tool](https://github.com/user/existing-tool): Description
+"
+  new_string="- [existing-tool](https://github.com/user/existing-tool): Description
+- [new-tool](https://github.com/user/new-tool): New tool description
+"
+```
+
+#### Update tool count in section header
+```bash
+Edit file_path="/home/user/awesome-reverse-engineering/Readme_en.md"
+  old_string="### [(97) Tools](#hash-id)"
+  new_string="### [(98) Tools](#hash-id)"
+```
+
+#### Replace all occurrences
+```bash
+# Replace all instances of old URL with new URL
+Edit file_path="/home/user/awesome-reverse-engineering/Readme_en.md"
+  old_string="https://old-url.com"
+  new_string="https://new-url.com"
+  replace_all=true
+```
+
+#### Multi-line edits
+```bash
+# Update entire section
+Edit file_path="/home/user/awesome-reverse-engineering/Readme_en.md"
+  old_string="### Tools
+
+- [tool1](url1): desc1
+- [tool2](url2): desc2"
+  new_string="### Tools
+
+- [tool1](url1): updated desc1
+- [tool2](url2): updated desc2
+- [tool3](url3): new desc3"
+```
+
+### Git Commands
+
+#### Check repository status
+```bash
+Bash command="git status"
+```
+
+#### View current branch
+```bash
+Bash command="git branch --show-current"
+```
+
+#### Create new branch
+```bash
+Bash command="git checkout -b feature/add-new-tools"
+```
+
+#### View changes
+```bash
+# See what changed
+Bash command="git diff"
+
+# See staged changes
+Bash command="git diff --staged"
+
+# See changes in specific file
+Bash command="git diff Readme_en.md"
+```
+
+#### Stage files
+```bash
+# Add specific files
+Bash command="git add DOCUMENTATION.md claude.md"
+
+# Add all changed files
+Bash command="git add ."
+
+# Add all markdown files
+Bash command="git add *.md"
+```
+
+#### Commit changes
+```bash
+# Simple commit
+Bash command='git commit -m "Add new IDA plugins"'
+
+# Commit with detailed message using heredoc
+Bash command='git commit -m "$(cat <<'\''EOF'\''
+Add 5 new IDA plugins for ARM analysis
+
+- Added ida-arm-analyzer plugin
+- Added arm-instruction-reference tool
+- Updated IDA section tool count from 97 to 102
+- Updated both English and Chinese versions
+EOF
+)"'
+```
+
+#### Push to remote
+```bash
+# Push current branch
+Bash command="git push"
+
+# Push and set upstream
+Bash command="git push -u origin feature/add-new-tools"
+
+# Push specific branch
+Bash command="git push origin claude/analyze-and-document-011cj8N3FYetwLoX7y4R6Hfx"
+```
+
+#### View commit history
+```bash
+# Show recent commits
+Bash command="git log --oneline -10"
+
+# Show detailed history
+Bash command="git log -5"
+
+# Show changes in last commit
+Bash command="git show HEAD"
+```
+
+### File Operations (Bash)
+
+#### List files
+```bash
+# List all files in current directory
+Bash command="ls -la"
+
+# List markdown files
+Bash command="ls -lh *.md"
+
+# List files in history directory
+Bash command="ls -lh history/"
+```
+
+#### Count lines
+```bash
+# Count lines in a file
+Bash command="wc -l Readme_en.md"
+
+# Count lines in all markdown files
+Bash command="wc -l *.md"
+
+# Count total lines across all versions
+Bash command="wc -l Readme*.md"
+```
+
+#### View file content
+```bash
+# Show first 50 lines
+Bash command="head -50 Readme_en.md"
+
+# Show last 50 lines
+Bash command="tail -50 Readme_en.md"
+
+# Show specific line range (lines 100-200)
+Bash command="sed -n '100,200p' Readme_en.md"
+```
+
+#### File information
+```bash
+# Get file size
+Bash command="du -h Readme_full_en.md"
+
+# Get all readme sizes
+Bash command="du -h Readme*.md"
+
+# File metadata
+Bash command="stat Readme_en.md"
+```
+
+#### Compare files
+```bash
+# Compare two versions
+Bash command="diff Readme.md Readme_en.md | head -50"
+
+# Compare with history
+Bash command="diff Readme_en.md history/ReverseEngineering_20191231135612_en.md | head -100"
+```
+
+### Link Verification (WebFetch)
+
+#### Check if URL is accessible
+```bash
+WebFetch url="https://github.com/alphaSeclab/awesome-reverse-engineering"
+  prompt="Is this repository accessible? Return status code."
+```
+
+#### Extract information from web page
+```bash
+WebFetch url="https://github.com/user/tool-repo"
+  prompt="What is the latest release version and description of this tool?"
+```
+
+#### Verify tool repository exists
+```bash
+WebFetch url="https://github.com/user/ida-plugin"
+  prompt="Does this repository exist? If yes, provide a brief description of what it does."
+```
+
+#### Check documentation link
+```bash
+WebFetch url="https://docs.example.com/reverse-engineering"
+  prompt="Is this documentation page available? Summarize the main topics covered."
+```
+
+### Advanced Command Combinations
+
+#### Find, read, and analyze a section
+```bash
+# Step 1: Find the line number of a section
+Grep pattern="## Android Tools" path="Readme_en.md" output_mode="content" -n=true
+
+# Step 2: Read that section (assuming it starts at line 1500)
+Read file_path="Readme_en.md" offset=1500 limit=200
+
+# Step 3: Extract GitHub links from that section
+Grep pattern="https://github\.com" path="Readme_en.md" output_mode="content" offset=1500 head_limit=200
+```
+
+#### Update tool count workflow
+```bash
+# Step 1: Count current tools in section
+Grep pattern="- \[.*\]\(https://github" path="Readme_en.md" output_mode="count" -A=0
+
+# Step 2: Find section header with old count
+Grep pattern="\(97\) Tools" path="Readme_en.md" output_mode="content" -n=true
+
+# Step 3: Update the count
+Edit file_path="Readme_en.md"
+  old_string="[(97) Tools](#hash)"
+  new_string="[(98) Tools](#hash)"
+```
+
+#### Bulk link validation
+```bash
+# Step 1: Extract all GitHub URLs
+Grep pattern="https://github\.com/[^)]*" path="Readme_en.md" output_mode="content"
+
+# Step 2: Verify specific links (repeat as needed)
+WebFetch url="<extracted-url>" prompt="Is this repository accessible?"
+```
+
+#### Synchronize both language versions
+```bash
+# Step 1: Make change to English version
+Edit file_path="Readme_en.md" old_string="old" new_string="new"
+
+# Step 2: Make equivalent change to Chinese version
+Edit file_path="Readme.md" old_string="旧文本" new_string="新文本"
+
+# Step 3: Verify both changed
+Bash command="git diff Readme.md Readme_en.md"
+```
+
+### Common Search Patterns Reference
+
+```bash
+# Find all section headers
+Grep pattern="^#{1,4} " path="Readme_en.md" output_mode="content"
+
+# Find all tool counts in headers
+Grep pattern="\(\d+\)" path="Readme_en.md" output_mode="content"
+
+# Find all GitHub repository links
+Grep pattern="github\.com/[^)]*" path="Readme_en.md" output_mode="content"
+
+# Find all tools in Windows section
+Grep pattern="## Windows" path="Readme_en.md" output_mode="content" -A=500
+
+# Find IDA-related entries
+Grep pattern="IDA|ida-" path="Readme_en.md" output_mode="content" -i=true
+
+# Find recently added sections
+Grep pattern="Recent.*Add|新添加" path="." glob="*.md" output_mode="content" -i=true
+
+# Find broken markdown links (no URL)
+Grep pattern="\[.*\]\(\)" path="Readme_en.md" output_mode="content"
+
+# Find duplicate tool names (requires multiple greps)
+Grep pattern="- \[tool-name\]" path="Readme_en.md" output_mode="count"
+
+# Extract all article links
+Grep pattern="\]\(http.*\)" path="Readme_en.md" output_mode="content"
+
+# Find empty sections (sections with no content)
+Grep pattern="^###.*\n\n###" path="Readme_en.md" output_mode="content"
+```
+
+### Performance Tips
+
+#### For large files
+```bash
+# Instead of reading entire file, use targeted searches
+# BAD: Read file_path="Readme_full_en.md"
+# GOOD: Grep pattern="specific-section" path="Readme_full_en.md"
+
+# Use head_limit to reduce token usage
+Grep pattern="tool" path="Readme_full_en.md" output_mode="content" head_limit=50
+
+# Search in limited version first, then full version if needed
+Grep pattern="android" path="Readme_en.md" output_mode="content"
+```
+
+#### Token-efficient workflow
+```bash
+# Use count mode first to check if worth detailed search
+Grep pattern="frida" path="Readme_en.md" output_mode="count"
+
+# If count is reasonable, then get content
+Grep pattern="frida" path="Readme_en.md" output_mode="content"
+
+# Use files_with_matches to find right file first
+Grep pattern="specific-tool" path="." glob="*.md" output_mode="files_with_matches"
+```
+
+---
+
+## Quick Reference Card
+
+### Essential Commands
+| Task | Command |
+|------|---------|
+| Search for tool | `Grep pattern="tool-name" path="." glob="*.md" -i=true` |
+| Read section | `Read file_path="Readme_en.md" offset=1000 limit=200` |
+| Add tool entry | `Edit file_path="Readme_en.md" old_string="..." new_string="..."` |
+| Count resources | `Grep pattern="github\.com" path="Readme_en.md" output_mode="count"` |
+| Verify link | `WebFetch url="https://..." prompt="Is this accessible?"` |
+| Check git status | `Bash command="git status"` |
+| View file size | `Bash command="wc -l Readme_en.md"` |
+| List files | `Bash command="ls -lh *.md"` |
+
+### File Paths
+- English (limited): `/home/user/awesome-reverse-engineering/Readme_en.md`
+- English (full): `/home/user/awesome-reverse-engineering/Readme_full_en.md`
+- Chinese (limited): `/home/user/awesome-reverse-engineering/Readme.md`
+- Chinese (full): `/home/user/awesome-reverse-engineering/Readme_full.md`
+- History: `/home/user/awesome-reverse-engineering/history/`
+
+### Common Patterns
+- GitHub links: `github\.com/[^)]*`
+- Section headers: `^#{1,4} `
+- Tool counts: `\(\d+\)`
+- Markdown links: `\[.*\]\(http[^)]*\)`
+- Empty sections: `^###.*\n\n###`
